@@ -1,0 +1,16 @@
+{
+  "name": "compliance-guard-forge",
+  "version": "1.0.0",
+  "description": "Context-Aware Compliance & Audit Drift Guard for Atlassian Forge",
+  "main": "src/index.js",
+  "scripts": {
+    "deploy": "forge deploy",
+    "tunnel": "forge tunnel"
+  },
+  "dependencies": {
+    "@forge/api": "^4.2.0",
+    "@forge/react": "^10.10.0",
+    "@forge/resolver": "^1.6.1",
+    "react": "^18.2.0"
+  }
+}
