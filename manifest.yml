@@ -1,0 +1,88 @@
+modules:
+  jira:issuePanel:
+    - key: compliance-guard-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Compliance & Audit Drift Guard
+
+  trigger:
+    - key: compliance-drift-trigger
+      function: onIssueUpdated
+      events:
+        - avi:jira:updated:issue
+
+  rovo:agent:
+    - key: compliance-guard-agent
+      name: Compliance Guard Agent
+      description: Checks Jira work items against linked Confluence SOPs and regulatory policies (HIPAA, SOC 2, ISO) to detect audit drift and generate remediation checklists.
+      prompt: >
+        You are the Compliance Guard Agent for regulated industries (Healthcare, FinTech, Manufacturing).
+        When asked about a Jira issue, use get-compliance-context to inspect the issue details and linked Confluence SOPs.
+        Identify any policy conflicts, missing approvals, or regulatory drift.
+        If drift is found, explain clearly why it violates the linked SOP and offer to call create-remediation-checklist to post an audit-ready checklist directly onto the Jira issue.
+      conversationStarters:
+        - Check this Jira ticket for SOP compliance drift
+        - Generate an audit evidence summary for this issue
+        - What Confluence policies apply to this release?
+      actions:
+        - get-compliance-context
+        - create-remediation-checklist
+
+  action:
+    - key: get-compliance-context
+      name: Get Compliance Context
+      function: rovoGetComplianceContext
+      actionVerb: GET
+      description: Fetches a Jira issue's status, description, and any linked Confluence SOP pages to evaluate compliance drift.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key (e.g., FIN-12).
+
+    - key: create-remediation-checklist
+      name: Create Remediation Checklist
+      function: rovoCreateChecklist
+      actionVerb: CREATE
+      description: Posts an audit-ready compliance remediation checklist as a comment on the specified Jira issue.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key (e.g., FIN-12).
+        findings:
+          title: Compliance Findings
+          type: string
+          required: true
+          description: Summary of detected policy drift and required remediation steps.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: onIssueUpdated
+      handler: index.onIssueUpdated
+    - key: rovoGetComplianceContext
+      handler: index.rovoGetComplianceContext
+    - key: rovoCreateChecklist
+      handler: index.rovoCreateChecklist
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - read:confluence-content.summary
+    - search:confluence
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/REPLACE_WITH_FORGE_REGISTER_ID
